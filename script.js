@@ -3,7 +3,7 @@
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbx6lcccNpLVeSWoTH7jHQrH6QY23kn6Ugduts8xO_0n_N9YcwG5MDGwitPx1jK3LfFe/exec';
 const MAX_TOTAL_BYTES = 40 * 1024 * 1024;
 // ======================
-
+ 
 const $ = (id) => document.getElementById(id);
 const form = $('report-form');
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -16,7 +16,7 @@ const progressText = $('progress-text');
 function showProgress(text) {
   progressEl.hidden = false;
   progressEl.classList.add('indeterminate');
-  progressFill.style.width = '';   // let the CSS class set the width
+  progressFill.style.width = '0%';
   progressText.textContent = text || 'Preparing files…';
 }
 function setProgress(pct, text) {

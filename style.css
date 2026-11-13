@@ -54,7 +54,7 @@ form, .done {
 }
 
 .intro{
-  text-align: center;
+  text-align: center !important;
 }
 
 /* ---- report type switch ---- */
@@ -160,4 +160,37 @@ button:disabled { opacity: .6; cursor: progress; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+.progress[hidden] { display: none; }
+.progress { margin: 0 0 16px; }
+.progress-bar {
+  height: 8px;
+  background: color-mix(in srgb, var(--accent) 15%, white);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width .2s ease;
+}
+/* indeterminate state (before we know the total) */
+.progress.indeterminate .progress-fill {
+  width: 40%;
+  animation: slide 1.2s ease-in-out infinite;
+}
+@keyframes slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.progress-text {
+  display: block;
+  margin-top: 6px;
+  font-size: .85rem;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress.indeterminate .progress-fill { animation: none; width: 100%; opacity: .5; }
 }

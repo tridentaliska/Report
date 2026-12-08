@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agent Training · SikaFlow</title>
+
+<!-- ====================================================================== -->
+<!--  SIKAFLOW AGENT TRAINING & CERTIFICATION                               -->
+<!--  Edit CFG below: course name, pass mark, modules and test questions.   -->
+<!--  correct = index of the right option (0 = first).                      -->
+<!-- ====================================================================== -->
+<script>
+const CFG = {
+  brand:    'SikaFlow',
+  operator: 'Trident Aliska Digital Tech Ghana Ltd',
+  course:   'Field Agent Certification',
+  api:      '',     // same Apps Script /exec URL as verify.html; '' = demo mode
+  pass:     80,     // pass mark in percent
+
+  modules: [
+    { title: 'About SikaFlow',
+      body: '<p>Replace this text with your training material. HTML is allowed: paragraphs, lists, images and links.</p>' +
+            '<ul><li>What SikaFlow is and who it serves</li><li>What an agent does day to day</li><li>Who to call for help</li></ul>' },
+    { title: 'Conduct and safety',
+      body: '<p>Agents carry their ID card at all times and let customers scan it.</p>' +
+            '<ul><li>Never ask for a PIN, password or one-time code</li><li>Never collect cash to register a customer</li><li>Report anything suspicious to the hotline</li></ul>' },
+    { title: 'Registering a customer',
+      body: '<p>Walk through the registration steps here.</p>' +
+            '<ol><li>Confirm the customer’s identity</li><li>Enter their details</li><li>Explain the terms and confirm consent</li></ol>' }
+  ],
+
+  questions: [
+    { q: 'A customer asks if they must pay to register. What do you say?',
+      o: ['Yes, a small cash fee', 'No, registration is free', 'Only on weekends'], correct: 1 },
+    { q: 'A customer offers their PIN so you can “finish faster”. You should…',
+      o: ['Accept it', 'Write it down', 'Refuse. Agents never ask for or take PINs'], correct: 2 },
+    { q: 'How can a customer confirm you are a real agent?',
+      o: ['They scan the QR code on your ID card', 'They take your word', 'They see a screenshot of your ID'], correct: 0 },
+    { q: 'You notice something suspicious. What is the first step?',
+      o: ['Ignore it', 'Report it to the hotline', 'Post about it online'], correct: 1 },
+    { q: 'Before registering someone you must…',
+      o: ['Confirm their identity', 'Skip the terms', 'Ask a friend to sign'], correct: 0 },
+    { q: 'When must you carry your ID card?',
+      o: ['Only when asked', 'Never', 'At all times while working'], correct: 2 }
+  ]
+};
+</script>
+
+<style>
+  :root{
+    --ink:#0C1B33; --muted:#5A6B84; --line:#DCE4EF; --bg:#F2F5FA; --card:#FFFFFF;
+    --blue:#000096; --blue2:#1846C9; --blue3:#318DFD; --lime:#6EF513;
+    --ok:#1B7F3B; --okbg:#E7F6EC; --bad:#A3182B; --badbg:#FDECEE;
+    --shadow:0 1px 2px rgba(12,27,51,.06), 0 10px 28px rgba(12,27,51,.09);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#EAF0FA; --muted:#9BAAC2; --line:#243457; --bg:#070C18; --card:#101A2E;
+      --ok:#6ADE8C; --okbg:#0F2A1A; --bad:#FF8A96; --badbg:#2E1016;
+      --shadow:0 1px 2px rgba(0,0,0,.5), 0 12px 30px rgba(0,0,0,.45);
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#EAF0FA; --muted:#9BAAC2; --line:#243457; --bg:#070C18; --card:#101A2E;
+    --ok:#6ADE8C; --okbg:#0F2A1A; --bad:#FF8A96; --badbg:#2E1016;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);padding:0 16px env(safe-area-inset-bottom);
+    font:400 16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:20px 0 56px}
+  .mast{display:flex;align-items:center;gap:12px;padding:6px 0 18px}
+  .mast img{height:40px}
+  .mast b{font-size:17px;display:block}
+  .mast span{font-size:11px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+  .mast .who{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+    padding:22px;margin-bottom:14px}
+  .card h1,.card h2{margin:0 0 10px;letter-spacing:-.01em;line-height:1.25}
+  .card h1{font-size:23px} .card h2{font-size:20px}
+  .muted{color:var(--muted);font-size:14px}
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 5px}
+  input[type=text]{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--bg);color:var(--ink);font:inherit}
+  input:focus,button:focus-visible{outline:2px solid var(--blue3);outline-offset:1px}
+  .btn{padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);font:inherit;font-size:15px;font-weight:650;cursor:pointer}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .msg{margin-top:12px;font-size:14px;color:var(--bad);min-height:1.2em}
+  .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--blue3) 65%,var(--lime))}
+  .layout{display:grid;grid-template-columns:240px 1fr;gap:14px;align-items:start}
+  .nav{list-style:none;margin:0;padding:0}
+  .nav button{width:100%;text-align:left;display:flex;gap:10px;align-items:center;padding:11px 12px;
+    border-radius:12px;border:0;background:none;color:var(--ink);font:inherit;font-size:14.5px;cursor:pointer}
+  .nav button.on{background:var(--bg);font-weight:700}
+  .tick{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;
+    place-items:center;font-size:12px;color:#fff}
+  .tick.d{background:var(--ok);border-color:var(--ok)}
+  .lesson{font-size:16.5px} .lesson img{max-width:100%;border-radius:12px}
+  fieldset{border:0;padding:0;margin:0 0 22px}
+  legend{font-weight:700;padding:0;margin-bottom:8px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);
+    border-radius:12px;margin-bottom:8px;cursor:pointer}
+  .opt input{margin-top:5px}
+  .score{font-size:46px;font-weight:800;letter-spacing:-.03em}
+  .pass{color:var(--ok)} .fail{color:var(--bad)}
+  .cert{background:#fff;color:#0C1B33;border:3px solid #000096;border-radius:6px;padding:34px 26px;
+    text-align:center;position:relative}
+  .cert:before{content:"";position:absolute;inset:8px;border:1px solid #318DFD;border-radius:3px;pointer-events:none}
+  .cert .k{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#4A5B74}
+  .cert h1{font-size:30px;margin:10px 0;color:#000096}
+  .cert .nm{font-size:30px;font-weight:700;margin:14px 0 6px;letter-spacing:-.02em}
+  .cert p{margin:6px 0}
+  .cert .strip{height:6px;margin:22px -26px -34px;background:linear-gradient(90deg,#000096,#318DFD 60%,#6EF513)}
+  @media (max-width:700px){.layout{grid-template-columns:1fr}.mast .who{display:none}}
+  @media print{
+    body{background:#fff;padding:0}
+    .mast,.row,.noprint{display:none!important}
+    .wrap{padding:0;max-width:none}
+    .card{border:0;box-shadow:none;padding:0}
+    @page{size:A4 landscape;margin:12mm}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="mast">
+    <img src="images/logo.png" alt="">
+    <div><b id="bn">SikaFlow</b><span>Agent training</span></div>
+    <div class="who" id="who"></div>
+  </div>
+  <div id="app"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var S = { agent: null, done: [], cur: 0, cert: null }, key = '', items = [];
+
+  document.getElementById('bn').textContent = CFG.brand;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+  function norm(v) { return String(v || '').trim().toUpperCase().replace(/\s+/g, ''); }
+  function $(id) { return document.getElementById(id); }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify({ done: S.done, cur: S.cur, cert: S.cert })); } catch (e) {}
+  }
+  function load() {
+    try {
+      var j = JSON.parse(localStorage.getItem(key) || '{}');
+      S.done = j.done || []; S.cur = j.cur || 0; S.cert = j.cert || null;
+    } catch (e) {}
+  }
+  function post(rec) {
+    if (!CFG.api) return;
+    try {
+      fetch(CFG.api, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(rec) });
+    } catch (e) {}
+  }
+  function niceDate(d) {
+    return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  // ---------------------------------------------------------------- login
+  function loginView() {
+    S = { agent: null, done: [], cur: 0, cert: null };
+    $('who').textContent = '';
+    app.innerHTML =
+      '<div class="card"><h1>' + esc(CFG.course) + '</h1>' +
+      '<p class="muted">Work through every module, then take the test. Score ' + CFG.pass +
+      '% or more to become certified.</p>' +
+      '<form id="lf" autocomplete="off">' +
+      '<label for="id">Agent ID</label><input type="text" id="id" placeholder="e.g. AGT-0001" spellcheck="false">' +
+      '<label for="nm">Full name</label><input type="text" id="nm" placeholder="As on your ID card">' +
+      '<div class="row"><button class="btn primary" id="go" type="submit">Start</button></div>' +
+      '<div class="msg" id="err" role="alert"></div></form></div>';
+    $('lf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var id = norm($('id').value), nm = $('nm').value.trim();
+      function err(t) { $('err').textContent = t; $('go').disabled = false; }
+      if (!id) return err('Enter your agent ID.');
+      if (!CFG.api) {
+        if (!nm) return err('Enter your full name.');
+        return start({ id: id, name: nm });
+      }
+      $('go').disabled = true; $('err').textContent = '';
+      fetch(CFG.api + (CFG.api.indexOf('?') < 0 ? '?' : '&') + 'id=' + encodeURIComponent(id), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j || !j.ok || !j.agent) return err('That ID is not registered. Check it and try again.');
+          if (String(j.agent.status || 'active').toLowerCase() !== 'active')
+            return err('This ID is not active. Please call us.');
+          start({ id: id, name: j.agent.name });
+        })
+        .catch(function () { err('Could not reach the register. Check your connection and try again.'); });
+    });
+  }
+
+  function start(a) {
+    S.agent = a; key = 'sf_training_' + a.id; load();
+    $('who').innerHTML = esc(a.name) + '<br>' + esc(a.id) + ' · <a href="#" id="out">Sign out</a>';
+    $('out').addEventListener('click', function (e) { e.preventDefault(); loginView(); });
+    S.cert ? certView() : courseView();
+  }
+
+  // --------------------------------------------------------------- course
+  function courseView() {
+    var n = CFG.modules.length, d = S.done.length, m = CFG.modules[S.cur], last = S.cur === n - 1;
+    var nav = CFG.modules.map(function (x, i) {
+      var done = S.done.indexOf(i) >= 0;
+      return '<li><button data-i="' + i + '" class="' + (i === S.cur ? 'on' : '') + '">' +
+        '<span class="tick' + (done ? ' d' : '') + '">' + (done ? '✓' : '') + '</span>' + esc(x.title) + '</button></li>';
+    }).join('');
+    app.innerHTML =
+      '<div class="card"><b>Progress: ' + d + ' of ' + n + ' modules</b>' +
+      '<div class="bar"><i style="width:' + Math.round(d / n * 100) + '%"></i></div>' +
+      '<div class="layout"><ul class="nav">' + nav + '</ul><div>' +
+      '<h2>' + (S.cur + 1) + '. ' + esc(m.title) + '</h2><div class="lesson">' + m.body + '</div>' +
+      '<div class="row">' +
+      (S.cur > 0 ? '<button class="btn" id="prev">Back</button>' : '') +
+      '<button class="btn primary" id="next">' + (last ? 'Mark complete' : 'Mark complete & next') + '</button>' +
+      '<button class="btn primary" id="test"' + (d < n ? ' disabled title="Finish all modules first"' : '') +
+      '>Take the test</button></div></div></div></div>';
+    Array.prototype.forEach.call(app.querySelectorAll('[data-i]'), function (b) {
+      b.addEventListener('click', function () { S.cur = +b.getAttribute('data-i'); save(); courseView(); });
+    });
+    if ($('prev')) $('prev').addEventListener('click', function () { S.cur--; save(); courseView(); });
+    $('next').addEventListener('click', function () {
+      if (S.done.indexOf(S.cur) < 0) S.done.push(S.cur);
+      if (!last) S.cur++;
+      save(); courseView();
+    });
+    $('test').addEventListener('click', testView);
+  }
+
+  // ----------------------------------------------------------------- test
+  function testView() {
+    items = shuffle(CFG.questions).map(function (q) {
+      return { q: q.q, o: shuffle(q.o.map(function (t, i) { return { t: t, ok: i === q.correct }; })) };
+    });
+    app.innerHTML = '<div class="card"><h2>Test</h2><p class="muted">' + items.length +
+      ' questions. Pass mark ' + CFG.pass + '%. Choose one answer for each.</p><form id="tf">' +
+      items.map(function (it, i) {
+        return '<fieldset><legend>' + (i + 1) + '. ' + esc(it.q) + '</legend>' +
+          it.o.map(function (o, k) {
+            return '<label class="opt"><input type="radio" name="q' + i + '" value="' + k + '"><span>' +
+              esc(o.t) + '</span></label>';
+          }).join('') + '</fieldset>';
+      }).join('') +
+      '<div class="row"><button class="btn" type="button" id="back">Back to modules</button>' +
+      '<button class="btn primary" type="submit">Submit test</button></div>' +
+      '<div class="msg" id="err" role="alert"></div></form></div>';
+    $('back').addEventListener('click', courseView);
+    $('tf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var right = 0;
+      for (var i = 0; i < items.length; i++) {
+        var c = app.querySelector('input[name="q' + i + '"]:checked');
+        if (!c) { $('err').textContent = 'Please answer question ' + (i + 1) + '.'; return; }
+        if (items[i].o[+c.value].ok) right++;
+      }
+      grade(right);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function grade(right) {
+    var pct = Math.round(right / items.length * 100), ok = pct >= CFG.pass, now = new Date();
+    post({ action: 'result', id: S.agent.id, name: S.agent.name, score: pct, passed: ok });
+    if (ok) {
+      var iso = now.toISOString().slice(0, 10);
+      S.cert = { no: 'CERT-' + S.agent.id + '-' + iso.replace(/-/g, ''), date: iso, score: pct };
+      save(); return certView();
+    }
+    app.innerHTML = '<div class="card"><h2>Not passed yet</h2><div class="score fail">' + pct + '%</div>' +
+      '<p>You got ' + right + ' of ' + items.length + ' right. You need ' + CFG.pass +
+      '% to be certified. Review the modules and try again.</p><div class="row">' +
+      '<button class="btn" id="rev">Review modules</button>' +
+      '<button class="btn primary" id="again">Try again</button></div></div>';
+    $('rev').addEventListener('click', courseView);
+    $('again').addEventListener('click', testView);
+    window.scrollTo(0, 0);
+  }
+
+  // ---------------------------------------------------------- certificate
+  function certView() {
+    var c = S.cert;
+    app.innerHTML =
+      '<div class="card noprint"><h2 class="pass">You are certified 🎉</h2>' +
+      '<p class="muted">Score ' + c.score + '%. Print this page or save it as PDF.</p>' +
+      '<div class="row"><button class="btn primary" id="pr">Print / save as PDF</button></div></div>' +
+      '<div class="card"><div class="cert"><div class="k">' + esc(CFG.brand) + '</div>' +
+      '<h1>Certificate of Completion</h1><p>This certifies that</p>' +
+      '<div class="nm">' + esc(S.agent.name) + '</div><p>Agent ID ' + esc(S.agent.id) + '</p>' +
+      '<p>has completed the training and passed the assessment for</p>' +
+      '<p><b>' + esc(CFG.course) + '</b></p>' +
+      '<p>Issued ' + niceDate(c.date) + ' · Score ' + c.score + '%</p>' +
+      '<p class="k">Certificate no. ' + esc(c.no) + '</p>' +
+      '<p class="k">' + esc(CFG.operator) + '</p><div class="strip"></div></div></div>';
+    $('pr').addEventListener('click', function () { window.print(); });
+    window.scrollTo(0, 0);
+  }
+
+  loginView();
+})();
+</script>
+</body>
+</html>

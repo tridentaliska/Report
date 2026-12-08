@@ -1,12 +1,17 @@
 // ====== SETTINGS ======
 // Paste the Web app URL you get after deploying Code.gs (ends in /exec)
-const ENDPOINT = 'https://script.google.com/macros/s/AKfycbx6lcccNpLVeSWoTH7jHQrH6QY23kn6Ugduts8xO_0n_N9YcwG5MDGwitPx1jK3LfFe/exec';
-const MAX_TOTAL_BYTES = 1024 * 1024 * 1024;
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxQPzFOyhjzgUMgQV4zhoCUs4bigvuzYgnv6TnTr41Uiud_sG7lOgXGFJaWArVAX7M50Q/exec';
+const MAX_TOTAL_MB = 35;
+const MAX_TOTAL_BYTES = MAX_TOTAL_MB * 1024 * 1024;
 // ======================
 
 const $ = (id) => document.getElementById(id);
 const form = $('report-form');
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const IGNORED = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
+
+// Everything the person has picked: [{ file, path, key }]
+let selected = [];
 
 // ---------- loader elements ----------
 const progressEl   = $('progress');
@@ -92,26 +97,63 @@ try {
 } catch (e) {}
 updatePreview();
 
-// ---------- attachments ----------
-$('files').addEventListener('change', () => {
-  const files = Array.from($('files').files);
-  const total = files.reduce((n, f) => n + f.size, 0);
-  $('file-list').innerHTML = '';
-  files.forEach((f) => {
-    const li = document.createElement('li');
-    li.textContent = f.name + ' (' + (f.size / 1024 / 1024).toFixed(1) + ' MB)';
-    $('file-list').appendChild(li);
+// ---------- files and folders ----------
+function totalBytes() {
+  return selected.reduce((n, s) => n + s.file.size, 0);
+}
+
+function addFiles(fileList, fromFolder) {
+  Array.from(fileList).forEach((f) => {
+    if (IGNORED.test(f.name)) return;
+    const path = fromFolder && f.webkitRelativePath ? f.webkitRelativePath : f.name;
+    const key = path + '|' + f.size;
+    if (!selected.some((s) => s.key === key)) selected.push({ file: f, path, key });
   });
-  if (total > MAX_TOTAL_BYTES) showError('Files are over 10 MB in total. Remove some or compress them.');
-  else hideError();
+  renderList();
+}
+
+function renderList() {
+  const list = $('file-list');
+  list.innerHTML = '';
+  selected.forEach((s) => {
+    const li = document.createElement('li');
+    li.textContent = s.path + ' (' + (s.file.size / 1024 / 1024).toFixed(1) + ' MB)';
+    list.appendChild(li);
+  });
+  $('clear-files').hidden = !selected.length;
+
+  if (totalBytes() > MAX_TOTAL_BYTES) {
+    showError('Selection is ' + (totalBytes() / 1024 / 1024).toFixed(1) + ' MB. The limit is ' +
+      MAX_TOTAL_MB + ' MB in total. Remove some files or compress them.');
+  } else {
+    hideError();
+  }
+}
+
+$('files').addEventListener('change', () => {
+  addFiles($('files').files, false);
+  $('files').value = '';
+});
+$('folder').addEventListener('change', () => {
+  addFiles($('folder').files, true);
+  $('folder').value = '';
+});
+$('clear-files').addEventListener('click', () => {
+  selected = [];
+  renderList();
 });
 
-function readFile(file) {
+function readFile(item) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
-    r.onload = () => resolve({ name: file.name, mime: file.type, data: String(r.result).split(',')[1] });
-    r.onerror = () => reject(new Error('Could not read ' + file.name + '.'));
-    r.readAsDataURL(file);
+    r.onload = () => resolve({
+      name: item.file.name,
+      path: item.path,            // "Folder/Sub/file.pdf", or just the file name for loose files
+      mime: item.file.type,
+      data: String(r.result).split(',')[1]
+    });
+    r.onerror = () => reject(new Error('Could not read ' + item.path + '.'));
+    r.readAsDataURL(item.file);
   });
 }
 
@@ -128,50 +170,38 @@ form.addEventListener('submit', async (e) => {
   const email = $('email').value.trim();
   const period = periodLabel();
   const code = $('code').value;
-  const files = Array.from($('files').files);
 
   if (!name) return showError('Enter your full name.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return showError('Enter a valid work email.');
   if (!period) return showError('Choose the period this report covers.');
-  if (!files.length) return showError('Attach your report file.');
+  if (!selected.length) return showError('Attach a file or a folder.');
   if (!code) return showError('Enter the access code.');
-  if (files.reduce((n, f) => n + f.size, 0) > MAX_TOTAL_BYTES) return showError('Files are over 10 MB in total.');
-  if (ENDPOINT.startsWith('PASTE_')) return showError('This page is not connected yet. Add the Web app URL in script.js.');
+  if (totalBytes() > MAX_TOTAL_BYTES) return showError('Files are over ' + MAX_TOTAL_MB + ' MB in total.');
+  if (!ENDPOINT || ENDPOINT.startsWith('PASTE_')) return showError('This page is not connected yet. Add the Web app URL at the top of script.js.');
 
   const btn = $('submit');
   btn.disabled = true;
-  btn.textContent = 'Saving…';
+  btn.textContent = 'Sending…';
+  showProgress('Preparing files…');
 
   try {
-    // 1) Encoding phase — no bytes sent yet, so show an indeterminate bar.
-    showProgress('Preparing files…');
-
     const payload = {
       type: reportType(),
       name, email, period, code,
-      files: await Promise.all(files.map(readFile))
+      files: await Promise.all(selected.map(readFile))
     };
-
-    // 2) Upload + save phase — real progress from the network layer.
-    setProgress(0, 'Uploading… 0%');
 
     const result = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', ENDPOINT, true);
-      // text/plain avoids a CORS preflight, which Apps Script cannot answer
       xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
 
       xhr.upload.onprogress = (ev) => {
-        if (!ev.lengthComputable) return;
-        const pct = Math.round((ev.loaded / ev.total) * 100);
-        // network upload is the first ~90% of the perceived wait
-        setProgress(Math.min(90, pct), 'Uploading… ' + pct + '%');
+        if (ev.lengthComputable) {
+          setProgress(Math.round((ev.loaded / ev.total) * 100), 'Uploading… ' + Math.round((ev.loaded / ev.total) * 100) + '%');
+        }
       };
-
-      xhr.upload.onload = () => {
-        // bytes are on the server; Apps Script is now decoding + writing to Drive
-        setProgress(95, 'Saving to Drive…');
-      };
+      xhr.upload.onload = () => setProgress(100, 'Saving to Google Drive…');
 
       xhr.onload = () => {
         let parsed;
@@ -190,7 +220,6 @@ form.addEventListener('submit', async (e) => {
 
     if (!result.ok) throw new Error(result.error || 'The report could not be saved.');
 
-    setProgress(100, 'Done');
     try { localStorage.setItem('rp_name', name); localStorage.setItem('rp_email', email); } catch (err) {}
     $('done-path').textContent = result.path + ' / ' + period;
     form.hidden = true;
@@ -200,15 +229,15 @@ form.addEventListener('submit', async (e) => {
   } finally {
     hideProgress();
     btn.disabled = false;
-    btn.textContent = 'Save report';
+    btn.textContent = 'Send file(s)';
   }
 });
 
 // ---------- start over ----------
 $('again').addEventListener('click', () => {
   $('code').value = '';
-  $('files').value = '';
-  $('file-list').innerHTML = '';
+  selected = [];
+  renderList();
   hideProgress();
   $('done').hidden = true;
   form.hidden = false;

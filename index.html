@@ -17,7 +17,7 @@
         <a href="index.html"><img src="images/logo.png" alt="Trident Aliska"></a>
       </div>
       <h1>Files Submissions</h1>
-      <p>Upload your report file. It is saved to your own folder in Google Drive, with weekly and monthly reports kept apart.</p>
+      <p>Upload your report files or whole folders. They are saved to your own folder in Google Drive, with weekly and monthly reports kept apart.</p>
     </header>
 
     <form id="report-form" novalidate>
@@ -64,11 +64,20 @@
         <code id="path-preview"></code>
       </div>
 
+      <div class="row two">
+        <div class="field">
+          <label for="files">Files</label>
+          <input id="files" type="file" multiple>
+        </div>
+        <div class="field">
+          <label for="folder">Or a whole folder</label>
+          <input id="folder" type="file" webkitdirectory multiple>
+        </div>
+      </div>
       <div class="field">
-        <label for="files">Your report file</label>
-        <input id="files" type="file" multiple required>
-        <small>PDF, Word, Excel or any other file. 1 GB in total.</small>
+        <small>PDF, Word, Excel or any other file. 35 MB in total. You can add files and folders more than once.</small>
         <ul id="file-list" class="file-list"></ul>
+        <button type="button" id="clear-files" class="link-btn" hidden>Clear selection</button>
       </div>
 
       <div class="field code">

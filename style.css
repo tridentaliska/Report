@@ -175,3 +175,4 @@ button:disabled { opacity: .6; cursor: progress; }
   from { transform: translateX(-100%); }
   to   { transform: translateX(300%); }
 }
+.link-btn { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font-size: .85rem; }

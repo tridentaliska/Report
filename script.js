@@ -1,6 +1,6 @@
 // ====== SETTINGS ======
 // Paste the Web app URL you get after deploying Code.gs (ends in /exec)
-const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxQPzFOyhjzgUMgQV4zhoCUs4bigvuzYgnv6TnTr41Uiud_sG7lOgXGFJaWArVAX7M50Q/exec';
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbzHF65kuPV1r258vZj098m8mUCpa4VNU74V866yBE1tcpcF3oCmrezUko3Baz-EKn3fQg/exec';
 const MAX_TOTAL_MB = 35;
 const MAX_TOTAL_BYTES = MAX_TOTAL_MB * 1024 * 1024;
 // ======================

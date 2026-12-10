@@ -176,3 +176,142 @@ button:disabled { opacity: .6; cursor: progress; }
   to   { transform: translateX(300%); }
 }
 .link-btn { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font-size: .85rem; }
+
+/* Upload area. Load AFTER style.css.
+   It borrows your text colour so it works on dark or light themes.
+   Change --up-accent below to match your brand (gold shown). */
+:root { --up-accent: var(--accent, var(--gold, #d4a937)); }
+
+.dropzone [hidden] { display: none !important; }
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  padding: 1.75rem 1rem 1.5rem;
+  text-align: center;
+  border: 1.5px dashed color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.dropzone:hover {
+  border-color: color-mix(in srgb, var(--up-accent) 70%, transparent);
+}
+.dropzone.is-over {
+  border-color: var(--up-accent);
+  background: color-mix(in srgb, var(--up-accent) 12%, transparent);
+  transform: scale(1.01);
+}
+
+.dz-icon { width: 44px; height: 44px; color: var(--up-accent); }
+.dz-title { margin: .35rem 0 0; font-weight: 600; font-size: 1rem; }
+.dz-hint  { margin: 0; font-size: .85rem; opacity: .7; }
+
+.dz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .6rem;
+  margin-top: .9rem;
+}
+.dropzone .dz-btn {
+  width: auto;
+  margin: 0;
+  padding: .55rem 1.1rem;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 500;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--up-accent) 65%, transparent);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.dropzone .dz-btn:hover,
+.dropzone .dz-btn:focus-visible {
+  background: var(--up-accent);
+  color: #111;
+  outline: none;
+}
+
+/* Summary + size meter */
+.dz-summary { margin-top: .9rem; }
+.dz-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: .85rem;
+}
+.dz-meter {
+  height: 6px;
+  margin-top: .4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  overflow: hidden;
+}
+.dz-meter > div {
+  height: 100%;
+  width: 0;
+  background: var(--up-accent);
+  border-radius: inherit;
+  transition: width .25s;
+}
+.dz-meter.over > div { background: #e5484d; }
+
+.link-btn {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: .85rem;
+  text-decoration: underline;
+  opacity: .75;
+  cursor: pointer;
+}
+.link-btn:hover { opacity: 1; }
+
+/* Selected files */
+.file-list {
+  list-style: none;
+  margin: .75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: .4rem;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.file-list li {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .5rem .5rem .8rem;
+  font-size: .88rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.fi-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fi-size { font-size: .8rem; opacity: .65; white-space: nowrap; }
+.file-list .fi-remove {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  opacity: .6;
+  cursor: pointer;
+}
+.file-list .fi-remove:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); }

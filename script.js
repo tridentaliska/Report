@@ -13,28 +13,6 @@ const IGNORED = /^(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
 // Everything the person has picked: [{ file, path, key }]
 let selected = [];
 
-// ---------- loader elements ----------
-const progressEl   = $('progress');
-const progressFill = $('progress-fill');
-const progressText = $('progress-text');
-
-function showProgress(text) {
-  progressEl.hidden = false;
-  progressEl.classList.add('indeterminate');
-  progressFill.style.width = '0%';
-  progressText.textContent = text || 'Preparing files…';
-}
-function setProgress(pct, text) {
-  progressEl.classList.remove('indeterminate');
-  progressFill.style.width = pct + '%';
-  if (text) progressText.textContent = text;
-}
-function hideProgress() {
-  progressEl.hidden = true;
-  progressEl.classList.remove('indeterminate');
-  progressFill.style.width = '0%';
-}
-
 // ---------- set up period inputs ----------
 MONTHS.forEach((m, i) => {
   const opt = document.createElement('option');
@@ -102,46 +80,113 @@ function totalBytes() {
   return selected.reduce((n, s) => n + s.file.size, 0);
 }
 
+function fmtSize(b) {
+  return b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function addItem(file, path) {
+  if (IGNORED.test(file.name)) return;
+  const key = path + '|' + file.size;
+  if (!selected.some((s) => s.key === key)) selected.push({ file, path, key });
+}
+
 function addFiles(fileList, fromFolder) {
-  Array.from(fileList).forEach((f) => {
-    if (IGNORED.test(f.name)) return;
-    const path = fromFolder && f.webkitRelativePath ? f.webkitRelativePath : f.name;
-    const key = path + '|' + f.size;
-    if (!selected.some((s) => s.key === key)) selected.push({ file: f, path, key });
-  });
+  Array.from(fileList).forEach((f) =>
+    addItem(f, fromFolder && f.webkitRelativePath ? f.webkitRelativePath : f.name));
   renderList();
 }
 
 function renderList() {
   const list = $('file-list');
   list.innerHTML = '';
-  selected.forEach((s) => {
+  selected.forEach((s, i) => {
     const li = document.createElement('li');
-    li.textContent = s.path + ' (' + (s.file.size / 1024 / 1024).toFixed(1) + ' MB)';
+    const name = document.createElement('span');
+    name.className = 'fi-name';
+    name.textContent = s.path;
+    name.title = s.path;
+    const size = document.createElement('span');
+    size.className = 'fi-size';
+    size.textContent = fmtSize(s.file.size);
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'fi-remove';
+    rm.setAttribute('aria-label', 'Remove ' + s.path);
+    rm.textContent = '\u00d7';
+    rm.addEventListener('click', () => { selected.splice(i, 1); renderList(); });
+    li.append(name, size, rm);
     list.appendChild(li);
   });
-  $('clear-files').hidden = !selected.length;
 
-  if (totalBytes() > MAX_TOTAL_BYTES) {
-    showError('Selection is ' + (totalBytes() / 1024 / 1024).toFixed(1) + ' MB. The limit is ' +
-      MAX_TOTAL_MB + ' MB in total. Remove some files or compress them.');
+  const total = totalBytes();
+  const over = total > MAX_TOTAL_BYTES;
+  $('dz-summary').hidden = !selected.length;
+  $('dz-count').textContent = selected.length + (selected.length === 1 ? ' file' : ' files') +
+    ' \u00b7 ' + fmtSize(total) + ' of ' + MAX_TOTAL_MB + ' MB';
+  $('dz-meter').classList.toggle('over', over);
+  $('dz-meter-fill').style.width = Math.min(100, (total / MAX_TOTAL_BYTES) * 100) + '%';
+
+  if (over) {
+    showError('Selection is ' + fmtSize(total) + '. The limit is ' + MAX_TOTAL_MB +
+      ' MB in total. Remove some files or compress them.');
   } else {
     hideError();
   }
 }
 
-$('files').addEventListener('change', () => {
-  addFiles($('files').files, false);
-  $('files').value = '';
+// Pickers
+$('pick-files').addEventListener('click', () => $('files').click());
+$('pick-folder').addEventListener('click', () => $('folder').click());
+$('files').addEventListener('change', () => { addFiles($('files').files, false); $('files').value = ''; });
+$('folder').addEventListener('change', () => { addFiles($('folder').files, true); $('folder').value = ''; });
+$('clear-files').addEventListener('click', () => { selected = []; renderList(); });
+
+// Drag & drop (files and whole folders)
+function readEntry(entry, prefix) {
+  return new Promise((resolve) => {
+    if (entry.isFile) {
+      entry.file((f) => { addItem(f, prefix + f.name); resolve(); }, resolve);
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const found = [];
+      const next = () => reader.readEntries(async (batch) => {
+        if (!batch.length) {
+          await Promise.all(found.map((e) => readEntry(e, prefix + entry.name + '/')));
+          return resolve();
+        }
+        found.push(...batch);
+        next(); // readEntries returns results in chunks
+      }, resolve);
+      next();
+    } else {
+      resolve();
+    }
+  });
+}
+
+const dz = $('dropzone');
+['dragenter', 'dragover'].forEach((t) => dz.addEventListener(t, (e) => {
+  e.preventDefault();
+  dz.classList.add('is-over');
+}));
+dz.addEventListener('dragleave', (e) => {
+  if (!dz.contains(e.relatedTarget)) dz.classList.remove('is-over');
 });
-$('folder').addEventListener('change', () => {
-  addFiles($('folder').files, true);
-  $('folder').value = '';
+dz.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  dz.classList.remove('is-over');
+  const items = e.dataTransfer.items;
+  if (items && items.length && items[0].webkitGetAsEntry) {
+    // Grab entries before any await, the browser clears them afterwards
+    const entries = Array.from(items).map((i) => i.webkitGetAsEntry()).filter(Boolean);
+    await Promise.all(entries.map((en) => readEntry(en, '')));
+    renderList();
+  } else {
+    addFiles(e.dataTransfer.files, false);
+  }
 });
-$('clear-files').addEventListener('click', () => {
-  selected = [];
-  renderList();
-});
+// Stop the browser opening a file that is dropped outside the box
+['dragover', 'drop'].forEach((t) => window.addEventListener(t, (e) => e.preventDefault()));
 
 function readFile(item) {
   return new Promise((resolve, reject) => {
@@ -182,7 +227,6 @@ form.addEventListener('submit', async (e) => {
   const btn = $('submit');
   btn.disabled = true;
   btn.textContent = 'Sending…';
-  showProgress('Preparing files…');
 
   try {
     const payload = {
@@ -195,13 +239,6 @@ form.addEventListener('submit', async (e) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', ENDPOINT, true);
       xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
-
-      xhr.upload.onprogress = (ev) => {
-        if (ev.lengthComputable) {
-          setProgress(Math.round((ev.loaded / ev.total) * 100), 'Uploading… ' + Math.round((ev.loaded / ev.total) * 100) + '%');
-        }
-      };
-      xhr.upload.onload = () => setProgress(100, 'Saving to Google Drive…');
 
       xhr.onload = () => {
         let parsed;
@@ -221,13 +258,19 @@ form.addEventListener('submit', async (e) => {
     if (!result.ok) throw new Error(result.error || 'The report could not be saved.');
 
     try { localStorage.setItem('rp_name', name); localStorage.setItem('rp_email', email); } catch (err) {}
-    $('done-path').textContent = result.path + ' / ' + period;
-    form.hidden = true;
-    $('done').hidden = false;
+    // Show the success screen. Never let a missing element turn a saved upload into an error.
+    const donePath = $('done-path');
+    if (donePath) donePath.textContent = result.path + ' / ' + period;
+    const doneBox = $('done');
+    if (doneBox) {
+      form.hidden = true;
+      doneBox.hidden = false;
+    } else {
+      showError('Saved to Google Drive: ' + result.path + ' / ' + period);
+    }
   } catch (err) {
     showError(err.message || 'Something went wrong. Check your connection and try again.');
   } finally {
-    hideProgress();
     btn.disabled = false;
     btn.textContent = 'Send file(s)';
   }
@@ -238,7 +281,6 @@ $('again').addEventListener('click', () => {
   $('code').value = '';
   selected = [];
   renderList();
-  hideProgress();
   $('done').hidden = true;
   form.hidden = false;
   updatePreview();

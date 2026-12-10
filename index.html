@@ -64,20 +64,30 @@
         <code id="path-preview"></code>
       </div>
 
-      <div class="row two">
-        <div class="field">
-          <label for="files">Files</label>
-          <input id="files" type="file" multiple>
-        </div>
-        <div class="field">
-          <label for="folder">Or a whole folder</label>
-          <input id="folder" type="file" webkitdirectory multiple>
-        </div>
-      </div>
       <div class="field">
-        <small>PDF, Word, Excel or any other file. 35 MB in total. You can add files and folders more than once.</small>
+        <span class="field-label">Your files</span>
+        <div id="dropzone" class="dropzone">
+          <svg class="dz-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 32a9 9 0 0 1-1-17.9A10 10 0 0 1 34.3 16 8 8 0 0 1 34 32"/>
+            <path d="M24 40V22M17 28l7-7 7 7"/>
+          </svg>
+          <p class="dz-title">Drag files or a folder here</p>
+          <p class="dz-hint">PDF, Word, Excel or anything else &middot; 35 MB in total</p>
+          <div class="dz-actions">
+            <button type="button" class="dz-btn" id="pick-files">Choose files</button>
+            <button type="button" class="dz-btn" id="pick-folder">Choose folder</button>
+          </div>
+          <input id="files" type="file" multiple hidden>
+          <input id="folder" type="file" webkitdirectory multiple hidden>
+        </div>
+        <div class="dz-summary" id="dz-summary" hidden>
+          <div class="dz-summary-row">
+            <span id="dz-count"></span>
+            <button type="button" id="clear-files" class="link-btn">Clear all</button>
+          </div>
+          <div class="dz-meter" id="dz-meter"><div id="dz-meter-fill"></div></div>
+        </div>
         <ul id="file-list" class="file-list"></ul>
-        <button type="button" id="clear-files" class="link-btn" hidden>Clear selection</button>
       </div>
 
       <div class="field code">
@@ -88,17 +98,14 @@
 
       <p id="error" class="error" role="alert" hidden></p>
 
-      <div id="progress" class="progress" hidden aria-live="polite">
-        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-        <span class="progress-text" id="progress-text">Preparing files…</span>
-      </div>
-
       <button type="submit" id="submit">Send file(s)</button>
     </form>
 
     <section id="done" class="done" hidden aria-live="polite">
       <h2>Report saved</h2>
       <p>It is now in <code id="done-path"></code></p>
+      <p>Your report has been submitted successfully</p>
+      <p>Thank you.</p>
       <button type="button" id="again">Submit another</button>
     </section>
   </main>
